@@ -1,7 +1,10 @@
 # Copilot / Agent Instructions — Crumpled.UmbracoHostedMcp.ExternalLogin
 
-TODO: describe what this package does. See [README.md](../README.md) for the feature overview and
-[CONTRIBUTING.md](../CONTRIBUTING.md) for the full branching strategy.
+Lets people choose their backoffice sign-in provider (Umbraco ID, Entra, Okta and so on) when they connect a hosted
+Umbraco MCP server. It wraps the backoffice cookie `OnRedirectToLogin` for the hosted MCP OAuth clients and either
+redirects to the only registered provider or renders a chooser. It must run after `Umbraco.Mcp.HostedAuth`'s own
+redirect, which is why the composer has `[ComposeAfter(typeof(HostedMcpComposer))]`: do not remove it. See
+[README.md](../README.md) for the feature overview and [CONTRIBUTING.md](../CONTRIBUTING.md) for the full branching strategy.
 
 ## Cross-Branch Workflow (v1 → v2) — Check This Every Time
 

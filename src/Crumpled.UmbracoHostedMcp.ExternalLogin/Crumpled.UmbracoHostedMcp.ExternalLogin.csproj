@@ -21,8 +21,8 @@
     <PackageId>Crumpled.UmbracoHostedMcp.ExternalLogin</PackageId>
     <Product>Crumpled.UmbracoHostedMcp.ExternalLogin</Product>
     <Title>Crumpled UmbracoHostedMcp ExternalLogin</Title>
-    <Description>TODO: describe what Crumpled.UmbracoHostedMcp.ExternalLogin does.</Description>
-    <PackageTags>umbraco plugin package umbraco-marketplace</PackageTags>
+    <Description>Lets people choose their backoffice sign-in provider (Umbraco ID, Entra, Okta and so on) when they connect a hosted Umbraco MCP server, instead of being sent straight to one or to the standalone login page.</Description>
+    <PackageTags>umbraco plugin package mcp sign-in external-login oauth</PackageTags>
     <RootNamespace>Crumpled.UmbracoHostedMcp.ExternalLogin</RootNamespace>
     <Authors>Crumpled Dog</Authors>
     <PackageProjectUrl>https://github.com/CrumpledDog/Crumpled.UmbracoHostedMcp.ExternalLogin</PackageProjectUrl>
@@ -36,7 +36,8 @@
 
   <!-- Central package management - no versions -->
   <ItemGroup>
-    <PackageReference Include="Umbraco.Cms.Web.Common" />
+    <PackageReference Include="Umbraco.Cms.Api.Management" />
+    <PackageReference Include="Umbraco.Mcp.HostedAuth" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
   </ItemGroup>
 
