@@ -27,11 +27,11 @@ Installing the package is enough: a composer registers it after `Umbraco.Mcp.Hos
 
 | Setting | Default | Purpose |
 |---|---|---|
-| `Enabled` | `true` | Set `false` to leave Umbraco's default login page in place. |
+| `Enabled` | `true` | Set `false` to turn the redirect off, so the sign-in behaves as it would without this package. |
 | `ProviderScheme` | none | Scheme of the provider to use, for example `Umbraco.MicrosoftAccount`. Wins over everything else. |
 | `PreferredProviderSchemes` | none | Ordered schemes; the first registered one is used. For sites with several providers. |
-| `ClientIds` | none | Client ids to act on. Empty means every `HostedMcp:Clients[*]:ClientId`, and when there are none, `ClientIdSuffix` decides. |
-| `ClientIdSuffix` | `-mcp-hosted` | Used only when no client ids are listed anywhere (as on Umbraco Cloud): a client id ending with this is treated as a hosted MCP client. Empty turns the fallback off. |
+| `ClientIds` | none | Client ids to act on. When empty, the clients `Umbraco.Mcp.HostedAuth` resolves for the site are used: its own `HostedMcp:Clients` list when self-hosted, and its built-in and overridden client ids on Umbraco Cloud. If that gives none, `ClientIdSuffix` decides. |
+| `ClientIdSuffix` | `-mcp-hosted` | Last resort, used only when neither `ClientIds` nor the hosted MCP package yields any client id: a client id ending with this is treated as a hosted MCP client. Empty turns it off. |
 | `AuthorizePath` | `/umbraco/management/api/v1/security/back-office/authorize` | The backoffice authorize endpoint. |
 
 ```json
@@ -54,7 +54,7 @@ The package wraps the backoffice sign-in redirect. For a browser request to the 
 
 1. An explicit `ProviderScheme` wins; otherwise the first registered `PreferredProviderSchemes` entry; otherwise the only registered provider. The user is sent to it by adding `identity_provider=<scheme>` to the authorize request.
 2. When several providers are registered and none is preferred, the user sees a "Sign in" page listing them, using the names Umbraco shows on the backoffice login buttons, and continues with the one they pick.
-3. If no provider can be used (none registered, or `ProviderScheme` names one that is not), a warning is logged and Umbraco's default login page is used.
+3. If no provider can be used (none registered, or `ProviderScheme` names one that is not), a warning is logged and the sign-in carries on as it would without this package: to Umbraco ID on Umbraco Cloud, otherwise to the standalone login page.
 
 Requests from any other client, and the normal backoffice login, are unchanged.
 
@@ -69,7 +69,7 @@ Every backoffice login provider Umbraco has registered gets one button, whatever
 
 ### Umbraco Cloud
 
-In Cloud mode `Umbraco.Mcp.HostedAuth` registers its clients itself, so there is no `HostedMcp:Clients` list; clients are recognised by the `-mcp-hosted` id suffix. It also adds `identity_provider=Umbraco.UmbracoId` to every MCP sign-in. This package's composer runs after the hosted auth composer so its redirect runs first and that one is never reached. The providers set up in the Cloud portal are registered by `Umbraco.Cloud.Cms` as backoffice external logins, so they all appear in the chooser.
+In Cloud mode `Umbraco.Mcp.HostedAuth` registers its clients itself and ignores `HostedMcp:Clients`. This package asks the hosted MCP package which clients it has resolved for the site, including any client ids overridden in its `HostedMcp:Products` settings, so those are covered without listing them here. It also adds `identity_provider=Umbraco.UmbracoId` to every MCP sign-in. This package's composer runs after the hosted auth composer so its redirect runs first and that one is never reached. The providers set up in the Cloud portal are registered by `Umbraco.Cloud.Cms` as backoffice external logins, so they all appear in the chooser.
 
 ### Front-end lockdown
 

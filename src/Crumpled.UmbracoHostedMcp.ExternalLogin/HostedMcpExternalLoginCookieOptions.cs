@@ -1,19 +1,20 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Api.Management.Security;
 using Umbraco.Cms.Core;
 using Umbraco.Cms.Core.Security;
+using Umbraco.Mcp.HostedAuth;
 
 namespace Crumpled.UmbracoHostedMcp.ExternalLogin;
 
 internal sealed class HostedMcpExternalLoginCookieOptions(
     IOptionsMonitor<HostedMcpExternalLoginOptions> options,
-    IConfiguration configuration,
+    IOptions<HostedMcpOptions> hostedMcpOptions,
+    HostedMcpModeResolver hostedMcpModeResolver,
     ILogger<HostedMcpExternalLoginCookieOptions> logger) : IPostConfigureOptions<CookieAuthenticationOptions>
 {
     public void PostConfigure(string? name, CookieAuthenticationOptions cookieOptions)
@@ -64,7 +65,7 @@ internal sealed class HostedMcpExternalLoginCookieOptions(
             }
 
             logger.LogWarning(
-                "Hosted MCP sign-in: no backoffice external login provider to use from {Registered}; set {Section}:{Setting}. Using the default login page",
+                "Hosted MCP sign-in: no backoffice external login provider to use from {Registered}; set {Section}:{Setting}. Leaving the sign-in as it would be without this package",
                 schemes,
                 HostedMcpExternalLoginOptions.SectionName,
                 nameof(HostedMcpExternalLoginOptions.ProviderScheme));
@@ -75,9 +76,8 @@ internal sealed class HostedMcpExternalLoginCookieOptions(
     private string[] ResolveClientIds(HostedMcpExternalLoginOptions current) =>
         current.ClientIds.Length > 0
             ? current.ClientIds
-            : configuration.GetSection("HostedMcp:Clients").GetChildren()
-                .Select(c => c["ClientId"])
-                .OfType<string>()
+            : HostedMcpClientResolver.Resolve(hostedMcpOptions.Value, hostedMcpModeResolver.Resolve())
+                .Select(client => client.ClientId)
                 .Where(id => id.Length > 0)
                 .ToArray();
 }

@@ -8,7 +8,7 @@ public sealed class HostedMcpExternalLoginOptions
 {
     public const string SectionName = "Crumpled:UmbracoHostedMcpExternalLogin";
 
-    /// <summary>Turns the redirect off, leaving Umbraco's default login page in place.</summary>
+    /// <summary>Turns the redirect off, so the sign-in behaves as it would without this package.</summary>
     public bool Enabled { get; set; } = true;
 
     /// <summary>
@@ -24,16 +24,17 @@ public sealed class HostedMcpExternalLoginOptions
     public string[] PreferredProviderSchemes { get; set; } = [];
 
     /// <summary>
-    /// OAuth client ids the redirect applies to. When empty, the client ids configured for the
-    /// hosted MCP package (<c>HostedMcp:Clients</c>) are used, and when there are none,
+    /// OAuth client ids the redirect applies to. When empty, the clients the hosted MCP package
+    /// resolves for the site are used (its <c>HostedMcp:Clients</c> list when self-hosted, its
+    /// built-in and overridden client ids on Umbraco Cloud), and when that gives none,
     /// <see cref="ClientIdSuffix"/> decides.
     /// </summary>
     public string[] ClientIds { get; set; } = [];
 
     /// <summary>
-    /// Used when no client ids are listed here or under <c>HostedMcp:Clients</c>, as on Umbraco Cloud
-    /// where the hosted MCP package registers its clients itself: a client whose id ends with this
-    /// value is treated as a hosted MCP client. Set it empty to turn the fallback off.
+    /// Last resort, used only when neither <see cref="ClientIds"/> nor the hosted MCP package yields
+    /// any client id: a client whose id ends with this value is treated as a hosted MCP client.
+    /// Set it empty to turn the fallback off.
     /// </summary>
     public string ClientIdSuffix { get; set; } = "-mcp-hosted";
 
