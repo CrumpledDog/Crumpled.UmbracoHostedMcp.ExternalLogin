@@ -74,6 +74,33 @@ In Cloud mode `Umbraco.Mcp.HostedAuth` registers its clients itself, so there is
 
 If the site restricts front-end access (for example with the Crumpled Hosting Kit's front-end lockdown), every provider's callback must be let through, or the sign-in is blocked after the provider signs the user in. External login callbacks use paths such as `/umbraco-signin-oidc` (Umbraco ID) and `/umbraco-signin-oidc-<provider>`. A lockdown exclusion that matches whole path segments does not cover the `-<provider>` suffix, so list each path, or use a prefix match if the lockdown supports one.
 
+## Sites behind Cloudflare
+
+This package only changes the sign-in step, which runs in the person's browser. A hosted MCP server then calls the site's backoffice from its own servers: when it exchanges the sign-in for a token, and on every tool call. If Cloudflare sits in front of the site, rules written for visitors can block those calls even though the sign-in itself worked.
+
+**What it looks like**
+
+- The provider sign-in and the consent screen both succeed, but every tool then fails, usually as an error or "not found" from the MCP server, or the connection closes.
+- The Cloudflare security events for the site show blocks on `/umbraco/` paths (the Management API) coming from a Cloudflare address with an empty user agent, not from a person.
+- A request replayed from a script gets a 403 "Just a moment..." page with a `cf-mitigated: challenge` header. That is Super Bot Fight Mode, not the site.
+- The sign-in works for you but not for colleagues, or the reverse: a rule that only lets a VPN or office address in passes the browser step and blocks the server step.
+
+**Fix**
+
+Add a custom rule above the rule that blocks, with the action "Skip" and the skip options for the remaining custom rules and for Super Bot Fight Mode. Limit it to the backoffice host and to requests made by a Worker:
+
+```
+(http.host in {"cms.example.com"} and cf.worker.upstream_zone ne "" and starts_with(http.request.uri.path, "/umbraco/"))
+```
+
+Notes:
+
+- `cf.worker.upstream_zone ne ""` matches calls made from a Cloudflare Worker. It worked for us, whereas comparing the field with the zone's own name did not match, and we do not know why, so test any narrower value.
+- Do not match on the Worker's IP address or on Cloudflare's network number. The address changes between locations and over time, and a network match lets in every Worker on every account.
+- The rule does not authenticate anyone. The Management API still needs a valid backoffice token, so this only stops Cloudflare blocking the server-to-server call.
+- Rules keep being evaluated in order, so put the skip rule first.
+- A CI step that probes the MCP server over HTTPS can also get the bot challenge. Treat a 403 with `cf-mitigated: challenge` as "reachable" and do not wait for a longer window.
+
 ## Limitations
 
 - Umbraco 17 only (`1.x`). There is no Umbraco 19 line yet.
