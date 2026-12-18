@@ -63,8 +63,9 @@ Requests from any other client, and the normal backoffice login, are unchanged.
 Every backoffice login provider Umbraco has registered gets one button, whatever its type, labelled with the name Umbraco shows on its backoffice login button ("Continue with Entra"). Each provider has its own scheme and callback path, so:
 
 - Each provider's callback URL must be registered with that provider (for example in its Entra app registration).
-- Give each provider a distinct display name, or the buttons will look the same. Providers of the same kind, such as two Entra profiles, are separate schemes and need separate names and callbacks.
 - `ProviderScheme` and `PreferredProviderSchemes` take the provider's scheme name, not its display name.
+
+**Two Entra profiles** (`Umbraco.Community.AzureSSO` with a `Profiles` array) are two providers. Per its own source, each profile registers its own scheme, `Umbraco.<profile Name>` (a single profile with no name is `Umbraco.MicrosoftAccount`), its own display name and its own callback paths. AzureSSO's configuration check requires every profile's `Name`, `DisplayName`, `Credentials:CallbackPath` and `Credentials:SignedOutCallbackPath` to be unique, so the chooser shows one button per profile with its own label. Set a `DisplayName` on each profile that tells people which tenant or account it is.
 
 ### Umbraco Cloud
 
