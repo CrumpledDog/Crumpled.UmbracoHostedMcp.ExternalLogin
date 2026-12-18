@@ -77,37 +77,66 @@ If the site restricts front-end access (for example with the Crumpled Hosting Ki
 
 ## Sites behind Cloudflare
 
-This package only changes the sign-in step, which runs in the person's browser. A hosted MCP server then calls the site's backoffice from its own servers: when it exchanges the sign-in for a token, and on every tool call. If Cloudflare sits in front of the site, rules written for visitors can block those calls even though the sign-in itself worked.
+This applies when you host the hosted MCP Workers yourself, or when the backoffice sits behind your own Cloudflare account. On Umbraco Cloud the Workers belong to Umbraco, so you only need it if your own Cloudflare account fronts the site.
 
-**What it looks like**
+This package only changes the sign-in step. Everything after it crosses Cloudflare too, and rules written for website visitors can stop it working even though sign-in succeeded.
 
-- The provider sign-in and the consent screen both succeed, but every tool then fails, usually as an error or "not found" from the MCP server, or the connection closes.
-- The Cloudflare security events for the site show blocks on `/umbraco/` paths (the Management API) coming from a Cloudflare address with an empty user agent, not from a person.
-- A request replayed from a script gets a 403 "Just a moment..." page with a `cf-mitigated: challenge` header. That is Super Bot Fight Mode, not the site.
-- The sign-in works for you but not for colleagues, or the reverse: a rule that only lets a VPN or office address in passes the browser step and blocks the server step.
+### Three kinds of traffic
 
-**Fix**
+| Who | What it calls | Where it comes from |
+|---|---|---|
+| The person's browser | The provider's sign-in, the Worker's `/authorize` and `/callback` pages, the backoffice login | Their own machine |
+| The MCP client: Claude Code, or a cloud connector such as Claude.ai | The Worker's `/mcp`, `/token`, `/register` and `/.well-known/*` | Their machine, or the connector's own servers |
+| The Worker | The backoffice Management API: the token exchange, then every tool call | Cloudflare's network, with no user agent |
 
-Add a custom rule above the rule that blocks, with the action "Skip". Limit it to the backoffice host, to the API paths the hosted servers call, and to requests made by a Worker:
+### What goes wrong
+
+- **Every tool fails after a good sign-in, with "not found".** The Worker's calls to the backoffice hit a rule that restricts the backoffice to an office or VPN address. Cloudflare logs a block from a Cloudflare address with an empty user agent. The blocked response's body comes back through the Worker as the error.
+- **The MCP client gets a "Just a moment..." page instead of a response.** Super Bot Fight Mode challenges automated clients, including Claude Code and, we expect, cloud connectors. The response is a 403 with `cf-mitigated: challenge`. An address that your allow rules skip never sees this, so it can go unnoticed for a long time.
+- **Anyone can read the Worker's landing page.** The upstream Worker serves a page at `/` that names the backoffice address and the Worker's exact version. Internet scanners request it.
+
+### Rules that worked for us
+
+The examples use `cms.example.com` for the backoffice, `mcp-editor.example.com` and its siblings for the Workers, and `203.0.113.10` for the office or VPN address. If you are at your plan's limit on custom rules, extend the rules you already have with `or` instead of adding new ones. **Give each rule its complete expression.** Pasting only the new clause over an existing expression silently removes the old one. That cost us a failed test run.
+
+**1. A skip rule, above the rule that blocks.** Its action is Skip, for the remaining custom rules and for Super Bot Fight Mode. It has two clauses: the first lets the Worker call the backoffice, the second lets MCP clients reach the Worker's machine endpoints.
 
 ```
-(http.host in {"cms.example.com"} and cf.worker.upstream_zone ne "" and starts_with(http.request.uri.path, "/umbraco/management/api/"))
+(http.host in {"cms.example.com"} and cf.worker.upstream_zone ne "" and (starts_with(http.request.uri.path, "/umbraco/management/api/") or starts_with(http.request.uri.path, "/umbraco/forms/management/api/") or starts_with(http.request.uri.path, "/umbraco/engage/management/api/"))) or (http.host in {"mcp-editor.example.com" "mcp-engage.example.com" "mcp-forms.example.com"} and (http.request.uri.path in {"/mcp" "/token" "/register"} or starts_with(http.request.uri.path, "/.well-known/")))
 ```
 
-**What this rule exposes**
+Use the Management API prefix of each add-on package you connect a server for. We read ours from the Cloudflare request log, and every path the Workers called sat under one of three prefixes.
 
-Read this before adding it. `cf.worker.upstream_zone ne ""` only says that a Cloudflare Worker made the request. It does not say whose. The rule therefore lets a Worker from any Cloudflare account past your office or VPN restriction, and past Super Bot Fight Mode, on the paths it matches. The Management API still needs a valid backoffice token, so this is not an open door, but the network restriction no longer protects those paths. Reduce the exposure as far as you can:
+**2. A block rule for the restriction you already have, with one added clause** that hides the Worker's landing page:
 
-- Match the narrowest set of paths that works: the Management API prefixes the hosted servers use. That is `/umbraco/management/api/` and the equivalent prefix of each add-on package you connect a hosted server for (a Forms server calls `/umbraco/forms/management/api/`, for example). Avoid matching all of `/umbraco/`, which includes the backoffice pages themselves.
-- Skip only what blocks. If your Cloudflare plan lets the Skip action target specific rules, skip the one network restriction rule and Super Bot Fight Mode, not every remaining custom rule.
-- Try matching your own zone. Comparing the field with our zone's name did not match when we tried it, and we do not know why, so test any narrower value before relying on it.
-- Do not match on the Worker's IP address or on Cloudflare's network number. The address changes between locations and over time, and a network match is no narrower, since it also lets in every Worker on every account.
-- If that exposure is not acceptable, keep the restriction. Hosted MCP servers then will not work for that site, because the Worker's calls cannot reach it.
+```
+(http.host in {"cms.example.com"} and ip.src ne 203.0.113.10) or (http.host in {"mcp-editor.example.com" "mcp-engage.example.com" "mcp-forms.example.com"} and http.request.uri.path eq "/" and http.request.method in {"GET" "HEAD"})
+```
 
-Other things to know:
+Do not make the landing-page match depend on the `Accept` header. A match on `text/html` only hides it from browsers, and scripts and AI fetchers still read it.
 
-- Rules are evaluated in order, so put the skip rule above the one that blocks.
-- A CI step that probes the MCP server over HTTPS can also get the bot challenge. Treat a 403 with `cf-mitigated: challenge` as "reachable" and do not wait for a longer window.
+### Choose who can use the hosted servers
+
+**Cloud connectors allowed (the rules above).** Signing in still needs the VPN, because the backoffice is behind it. Once someone has signed in, the connector calls the Worker from the connector's own servers, with no VPN, until the token expires. Hosted MCP's defaults are one hour for the access token and eight for the refresh token, set under `HostedMcp:AccessTokenLifetime` and `HostedMcp:RefreshTokenLifetime`. `/register` accepts any client, which MCP clients expect, but registering gives no access without a sign-in. We have not yet checked that the Claude.ai connector gets past Cloudflare with these rules.
+
+**VPN only.** Add the Worker hosts to the host list of the restriction rule and drop the landing-page clause. Everything on those hosts is then "Not found" outside the VPN. Cloud connectors stop working, because their calls come from the vendor's servers, and so does a deploy health check that expects a 401 or a challenge from `/mcp`: accept the 404 instead. Only a client running on a VPN-connected machine, such as Claude Code, can use the servers. Keep the first clause of the skip rule, or the Worker's own calls to the backoffice are blocked.
+
+### Testing
+
+Test from outside the allowed address. An allow rule for your office or VPN address, which most sites have above the block, skips every later rule for you, so a test from inside it shows nothing. Switch the VPN off, then check:
+
+- `GET /` on a Worker host, with `Accept: text/html` and without it, returns a plain 404.
+- `POST /mcp` returns 401, and `/.well-known/oauth-authorization-server` returns 200. A 403 "Just a moment..." means the skip rule's second clause is not matching.
+- The backoffice host still returns 404.
+- A real tool call through an MCP client succeeds. "Not found" means the Worker's calls to the backoffice are blocked, so check the first clause. Cloudflare takes a few seconds to apply a saved rule, and a call made at that moment can fail with a connection reset. Try it again.
+- The security events show a skip for the Worker's calls and no blocks.
+
+### Other things we learned
+
+- **`cf.worker.upstream_zone ne ""` matches a Worker from any Cloudflare account,** not only yours. The Management API token still protects those paths, but the network restriction does not, so keep the paths as narrow as the examples and skip only what blocks. Comparing the field with our own zone's name did not match, and we do not know why, so test any narrower value before relying on it.
+- **Do not match on the Worker's IP address or on Cloudflare's network number.** The address varies by location and over time, and a network match lets in every Worker on every account.
+- **A CI step that probes `/mcp`** can get the bot challenge. Treat a 403 with `cf-mitigated: challenge` as "reachable", and do not wait for a longer window.
+- **Restrict your Cloudflare API token to your office or VPN address.** You then need to be on it to read rules or events, which is a good limit.
 
 ## Limitations
 
