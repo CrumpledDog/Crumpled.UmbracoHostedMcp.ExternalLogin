@@ -23,7 +23,7 @@ With one provider registered there is nothing to choose, so the user is never sh
 dotnet add package Crumpled.UmbracoHostedMcp.ExternalLogin
 ```
 
-Installing the package is enough: a composer registers it after `Umbraco.Mcp.HostedAuth`, which this package requires. With a single provider registered nothing else is needed. Settings live under `Crumpled:UmbracoHostedMcpExternalLogin`:
+Installing the package is enough: a composer registers it after `Umbraco.Mcp.HostedAuth`, which this package requires. If you call `AddHostedMcpExternalLogin(...)` yourself to set options in code, you can do it before or after the composers run: every call moves the package's sign-in handler to the end, so it always runs ahead of the hosted MCP package's own. With a single provider registered nothing else is needed. Settings live under `Crumpled:UmbracoHostedMcpExternalLogin`:
 
 | Setting | Default | Purpose |
 |---|---|---|
@@ -88,18 +88,25 @@ This package only changes the sign-in step, which runs in the person's browser. 
 
 **Fix**
 
-Add a custom rule above the rule that blocks, with the action "Skip" and the skip options for the remaining custom rules and for Super Bot Fight Mode. Limit it to the backoffice host and to requests made by a Worker:
+Add a custom rule above the rule that blocks, with the action "Skip". Limit it to the backoffice host, to the API paths the hosted servers call, and to requests made by a Worker:
 
 ```
-(http.host in {"cms.example.com"} and cf.worker.upstream_zone ne "" and starts_with(http.request.uri.path, "/umbraco/"))
+(http.host in {"cms.example.com"} and cf.worker.upstream_zone ne "" and starts_with(http.request.uri.path, "/umbraco/management/api/"))
 ```
 
-Notes:
+**What this rule exposes**
 
-- `cf.worker.upstream_zone ne ""` matches calls made from a Cloudflare Worker. It worked for us, whereas comparing the field with the zone's own name did not match, and we do not know why, so test any narrower value.
-- Do not match on the Worker's IP address or on Cloudflare's network number. The address changes between locations and over time, and a network match lets in every Worker on every account.
-- The rule does not authenticate anyone. The Management API still needs a valid backoffice token, so this only stops Cloudflare blocking the server-to-server call.
-- Rules keep being evaluated in order, so put the skip rule first.
+Read this before adding it. `cf.worker.upstream_zone ne ""` only says that a Cloudflare Worker made the request. It does not say whose. The rule therefore lets a Worker from any Cloudflare account past your office or VPN restriction, and past Super Bot Fight Mode, on the paths it matches. The Management API still needs a valid backoffice token, so this is not an open door, but the network restriction no longer protects those paths. Reduce the exposure as far as you can:
+
+- Match the narrowest set of paths that works: the Management API prefixes the hosted servers use. That is `/umbraco/management/api/` and the equivalent prefix of each add-on package you connect a hosted server for (a Forms server calls `/umbraco/forms/management/api/`, for example). Avoid matching all of `/umbraco/`, which includes the backoffice pages themselves.
+- Skip only what blocks. If your Cloudflare plan lets the Skip action target specific rules, skip the one network restriction rule and Super Bot Fight Mode, not every remaining custom rule.
+- Try matching your own zone. Comparing the field with our zone's name did not match when we tried it, and we do not know why, so test any narrower value before relying on it.
+- Do not match on the Worker's IP address or on Cloudflare's network number. The address changes between locations and over time, and a network match is no narrower, since it also lets in every Worker on every account.
+- If that exposure is not acceptable, keep the restriction. Hosted MCP servers then will not work for that site, because the Worker's calls cannot reach it.
+
+Other things to know:
+
+- Rules are evaluated in order, so put the skip rule above the one that blocks.
 - A CI step that probes the MCP server over HTTPS can also get the bot challenge. Treat a 403 with `cf-mitigated: challenge` as "reachable" and do not wait for a longer window.
 
 ## Limitations
