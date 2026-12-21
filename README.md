@@ -25,6 +25,14 @@ With one provider registered there is nothing to choose, so the user is never sh
 dotnet add package Crumpled.UmbracoHostedMcp.ExternalLogin
 ```
 
+**Umbraco 18 sites also need a direct reference to the matching hosted auth package.** This package asks for `Umbraco.Mcp.HostedAuth` in the range `[17.2.0, 19.0.0)` on .NET 10, and NuGet picks the lowest version in a range, which is the Umbraco 17 build. On Umbraco 18 that gives warning NU1608 and runs the wrong build. Add the 18 line yourself:
+
+```bash
+dotnet add package Umbraco.Mcp.HostedAuth --version "18.*"
+```
+
+Umbraco 17 and 19 sites need nothing extra, and neither does a site that already references `Umbraco.Mcp.HostedAuth` directly.
+
 Installing the package is enough: a composer registers it after `Umbraco.Mcp.HostedAuth`, which this package requires. If you call `AddHostedMcpExternalLogin(...)` yourself to set options in code, you can do it before or after the composers run: every call moves the package's sign-in handler to the end, so it always runs ahead of the hosted MCP package's own. With a single provider registered nothing else is needed. Settings live under `Crumpled:UmbracoHostedMcpExternalLogin`:
 
 | Setting | Default | Purpose |
@@ -139,6 +147,8 @@ Each Umbraco major has its own package version line, so pick the one that matche
 | Package version | Umbraco CMS | .NET | Branch |
 |---|---|---|---|
 | `1.x` | 17, 18 and 19 | `net10.0` for 17 and 18, `net11.0` for 19 | `release/v1` |
+
+Umbraco 18 needs the direct `Umbraco.Mcp.HostedAuth` 18.x reference described under Installation.
 
 ```bash
 dotnet add package Crumpled.UmbracoHostedMcp.ExternalLogin --version "1.*"
