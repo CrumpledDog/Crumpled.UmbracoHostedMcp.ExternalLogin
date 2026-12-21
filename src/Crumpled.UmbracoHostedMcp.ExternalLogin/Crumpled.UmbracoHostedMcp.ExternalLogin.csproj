@@ -25,7 +25,7 @@
     <PackageTags>umbraco plugin package mcp sign-in external-login oauth</PackageTags>
     <RootNamespace>Crumpled.UmbracoHostedMcp.ExternalLogin</RootNamespace>
     <Authors>Crumpled Dog</Authors>
-    <PackageProjectUrl>https://github.com/CrumpledDog/Crumpled.UmbracoHostedMcp.ExternalLogin</PackageProjectUrl>
+    <PackageProjectUrl>https://www.crumpled-dog.com/products/crumpled-hosted-mcp-external-login/</PackageProjectUrl>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
