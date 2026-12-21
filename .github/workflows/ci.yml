@@ -9,8 +9,7 @@ env:
   DEMO_SITE_URL: "https://localhost:44312"
   PATH_TO_TESTSITE: "src/Crumpled.UmbracoHostedMcp.ExternalLogin.DemoSite"
   PATH_TO_CLIENT: "src/Crumpled.UmbracoHostedMcp.ExternalLogin/Client"
-  # Both SDKs so these shared workflows work on the Umbraco 17 (net10.0) and Umbraco 19 (net11.0) lines;
-  # global.json (merge=ours) decides which one actually builds.
+  # Both SDKs: the package multi-targets net10.0 (Umbraco 17 and 18) and net11.0 (Umbraco 19).
   DOTNET_VERSION: |
     10.0.x
     11.0.x
@@ -24,11 +23,6 @@ on:
       - "beta/v1"
       - "feature/v1/**"
       - "hotfix/v1/**"
-      - "develop/v2"
-      - "release/v2"
-      - "beta/v2"
-      - "feature/v2/**"
-      - "hotfix/v2/**"
   pull_request:
     branches:
       - develop/v1
@@ -36,11 +30,6 @@ on:
       - beta/v1
       - feature/v1/**
       - hotfix/v1/**
-      - develop/v2
-      - release/v2
-      - beta/v2
-      - feature/v2/**
-      - hotfix/v2/**
   workflow_dispatch:
     inputs:
       force_codegen:
@@ -196,6 +185,10 @@ jobs:
     - name: Run Unit Tests
       run: dotnet test tests/Crumpled.UmbracoHostedMcp.ExternalLogin.Tests/Crumpled.UmbracoHostedMcp.ExternalLogin.Tests.csproj --configuration Release --logger "GitHubActions;summary.includePassedTests=true;summary.includeSkippedTests=true"
 
+    # The net10.0 build also serves Umbraco 18, which the default run above does not cover.
+    - name: Run Unit Tests (Umbraco 18)
+      run: dotnet test tests/Crumpled.UmbracoHostedMcp.ExternalLogin.Tests/Crumpled.UmbracoHostedMcp.ExternalLogin.Tests.csproj --framework net10.0 -p:UmbracoMajor=18 --configuration Release --logger "GitHubActions;summary.includePassedTests=true;summary.includeSkippedTests=true"
+
     - name: Cache NuGet
       uses: actions/cache@v6
       with:
@@ -269,6 +262,26 @@ jobs:
         for proj in ${{ env.PACKABLE_PROJECTS }}; do
           dotnet pack "$proj" --configuration Release -o artifacts/nuget /p:PackageVersion=${{ needs.setup.outputs.semver }} /p:FileVersion=${{ steps.update-version.outputs.file-version }}
         done
+
+    # Packing regenerates umbraco-marketplace-readme.md from README.md. The Umbraco Marketplace reads that file from
+    # the repository, so a stale committed copy would publish an out-of-date listing. This job stays read-only (it
+    # runs the project's build and tests), so a stale file only raises a warning here and is handed to the
+    # commit-marketplace-readme job below, which commits it on push builds.
+    - name: Check the Marketplace readme
+      run: |
+        if [ -n "$(git status --porcelain -- umbraco-marketplace-readme.md)" ]; then
+          echo "::warning::umbraco-marketplace-readme.md is out of date. Run 'dotnet pack' locally and commit the regenerated file."
+          git diff -- umbraco-marketplace-readme.md
+        fi
+
+    # Always uploaded (stale or not) so the commit-marketplace-readme job can download it unconditionally and a
+    # download failure is a real failure rather than being mistaken for "nothing to commit".
+    - name: Upload the generated Marketplace readme
+      uses: actions/upload-artifact@v7
+      with:
+        name: marketplace-readme
+        path: umbraco-marketplace-readme.md
+        retention-days: 1
 
     - name: Upload NuGet Packages for Testing
       uses: actions/upload-artifact@v7
@@ -419,6 +432,45 @@ jobs:
           ${{ env.PATH_TO_TESTSITE }}/umbraco/Logs/
         retention-days: 3
 
+  # Kept apart from the build job so the write-capable token never reaches the project's build or test code: this job
+  # only checks out the repository, copies one generated file from the build job's artifact, and pushes it.
+  commit-marketplace-readme:
+    name: Commit the regenerated Marketplace readme
+    runs-on: ubuntu-latest
+    needs: build
+    if: ${{ github.event_name == 'push' }}
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # Check out the commit the artifact was generated from, not the branch tip. If the branch has moved on, the push
+      # below is rejected (non-fast-forward) instead of overwriting newer content with an older readme.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Download the generated Marketplace readme
+        uses: actions/download-artifact@v8
+        with:
+          name: marketplace-readme
+          path: ${{ runner.temp }}/marketplace-readme
+
+      - name: Commit and push
+        env:
+          BRANCH_NAME: ${{ github.ref_name }}
+          RUNNER_TEMP_DIR: ${{ runner.temp }}
+        run: |
+          cp "$RUNNER_TEMP_DIR/marketplace-readme/umbraco-marketplace-readme.md" umbraco-marketplace-readme.md
+          if [ -z "$(git status --porcelain -- umbraco-marketplace-readme.md)" ]; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add umbraco-marketplace-readme.md
+          git commit -m "chore: regenerate umbraco-marketplace-readme.md [skip ci]"
+          # The push uses GITHUB_TOKEN, so it does not trigger another run. If it is rejected (the branch moved on),
+          # fail loudly rather than leave a stale listing: the newer push's own build will handle it.
+          git push origin "HEAD:refs/heads/$BRANCH_NAME"
 
   security:
     name: Security Scan
@@ -426,6 +478,7 @@ jobs:
     if: ${{ github.actor != 'nektos/act' }}
     permissions:
       contents: read
+      security-events: write
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -435,5 +488,15 @@ jobs:
         with:
           scan-type: 'fs'
           scan-ref: '.'
-          format: 'table'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
           severity: 'CRITICAL,HIGH'
+
+      # SARIF upload to GitHub code scanning is free on public repos only (private repos need
+      # GitHub Advanced Security), so private packages just get the findings in this job's log.
+      - name: Upload Trivy results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v4
+        if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        continue-on-error: true # the scan itself still ran above
+        with:
+          sarif_file: 'trivy-results.sarif'

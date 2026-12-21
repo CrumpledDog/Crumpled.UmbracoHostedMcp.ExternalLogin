@@ -1,24 +1,20 @@
 # Copilot / Agent Instructions — Crumpled.UmbracoHostedMcp.ExternalLogin
 
-TODO: describe what this package does. See [README.md](../README.md) for the feature overview and
-[CONTRIBUTING.md](../CONTRIBUTING.md) for the full branching strategy.
+Lets people choose their backoffice sign-in provider (Umbraco ID, Entra, Okta and so on) when they connect a hosted
+Umbraco MCP server. It wraps the backoffice cookie `OnRedirectToLogin` for the hosted MCP OAuth clients and either
+redirects to the only registered provider or renders a chooser. It must run after `Umbraco.Mcp.HostedAuth`'s own
+redirect, which is why the composer has `[ComposeAfter(typeof(HostedMcpComposer))]`: do not remove it. See
+[README.md](../README.md) for the feature overview and [CONTRIBUTING.md](../CONTRIBUTING.md) for the full branching strategy.
 
-## Cross-Branch Workflow (v1 → v2) — Check This Every Time
+## Branching and commits
 
-Once a `develop/v2` line exists: **whenever you commit and push a change to `develop/v1`, before considering the
-task complete, stop and decide whether it also belongs on `develop/v2`.** The default answer is yes — nearly
-everything is shared code, docs, workflows and tests. Skip only for something genuinely Umbraco-17-only.
-Concretely: `cd` into the `develop/v2` worktree, `git merge develop/v1` (never cherry-pick), rebuild if the merge
-touched `Client/src/**` (`npm run generate-client && npm run build` against a running v2 DemoSite), push
-`develop/v2`, wait for CI, then fast-forward `release/v2` only when actually cutting a v2 release.
-
-Always push `develop/v1` before `develop/v2`, and validate any edited workflow YAML with a parser before pushing —
-a malformed `.github/workflows/*.yml` is rejected outright and silently skips CI on every branch it reaches.
+One branch line (`develop/v1`, `release/v1`) serves Umbraco 17, 18 and 19 because the package multi-targets. There is
+no `develop/v2`. Validate any edited workflow YAML with a parser before pushing: a malformed `.github/workflows/*.yml`
+is rejected outright and silently skips CI on every branch it reaches.
 
 Commit messages drive the version. **Never start a line of a commit body with the words `BREAKING CHANGE`** unless
-the change is genuinely breaking — the parser treats any such line (colon or not) as a breaking note, which forces a
-major release on that branch and can only be undone by rewording and force-pushing. After the first `develop/v2`
-push, check each CI run's *Semantic Release* log: v2 must compute `2.0.0-alpha.N` and v1 must stay `1.x`.
+the change is genuinely breaking: the parser treats any such line (colon or not) as a breaking note, which forces a
+major release and can only be undone by rewording and force-pushing.
 
 ## Repo shape
 
@@ -34,23 +30,18 @@ tests/
 Single packable project, generated from Umbraco's own `umbraco-extension` dotnet template (not a
 hand-rolled Core/Client split) - the Client folder lives inside the same `.csproj`, not a separate one.
 
-## Two Umbraco majors, one repo
+## Umbraco 17, 18 and 19 from one codebase
 
-`develop/v1`/`release/v1` (Umbraco 17) is where all development happens. `develop/v2`/`release/v2`
-(Umbraco 19, once created) only ever receives merges *from* v1 — never branch features directly against v2,
-never cherry-pick. Work on v2 in its own git worktree, not by switching branches in the v1 clone, so
-`node_modules`, `bin`/`obj` and the local SQLite database never mix between majors. Run
-`git config merge.ours.driver true` once per clone/worktree. See CONTRIBUTING.md's "Umbraco 17/19 branch lines"
-section for the full workflow, the checklist for creating `develop/v2`, and which files are marked `merge=ours`
-in `.gitattributes`.
-
-`.github/workflows/*.yml` are **shared**, not `merge=ours` — change them on `develop/v1` and merge forward, and
-keep anything that touches an Umbraco-version-specific URL working on both majors.
+The package project targets `net10.0;net11.0`: the `net10.0` build serves Umbraco 17 and 18, the `net11.0` build
+serves Umbraco 19. Each compiles against the lowest Umbraco it supports. Versions live in `Directory.Packages.props`,
+selected by `UmbracoMajor` (defaults from the target framework; `-p:UmbracoMajor=18` builds the `net10.0` target against
+Umbraco 18). Do not use an API that exists in only one major, and run the unit tests on all three (see CONTRIBUTING.md,
+"Supporting Umbraco 17, 18 and 19"). The DemoSite is a `net10.0` Umbraco 17 site.
 
 This package has no Management API, OpenAPI document or backoffice UI (it was generated with `--IncludeClient false`),
 so there is no code-level difference between the majors to isolate. CI checks the site is up by polling Umbraco's own
-`/umbraco/management/api/v1/server/status` endpoint. Parts of CONTRIBUTING.md that mention `Client/`,
-`openapi-route.txt` or the `OpenApiRegistration` composers don't apply to this package.
+`/umbraco/management/api/v1/server/status` endpoint. Parts of CONTRIBUTING.md that mention `Client/` don't apply to
+this package.
 
 ## Formatting
 

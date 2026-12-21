@@ -1,15 +1,15 @@
 using Umbraco.Cms.Core.Composing;
 using Umbraco.Cms.Core.DependencyInjection;
+using Umbraco.Mcp.HostedAuth;
 
-namespace Crumpled.UmbracoHostedMcp.ExternalLogin.Composers
+namespace Crumpled.UmbracoHostedMcp.ExternalLogin.Composers;
+
+/// <summary>
+/// Composed after the hosted MCP package so this package's sign-in redirect wraps its one and runs first.
+/// Otherwise its Cloud-mode redirect sends every MCP sign-in straight to Umbraco ID.
+/// </summary>
+[ComposeAfter(typeof(HostedMcpComposer))]
+public class CrumpledUmbracoHostedMcpExternalLoginComposer : IComposer
 {
-    // Starting point: register this package's services here. Umbraco discovers composers automatically, so
-    // installing the package is enough - there is nothing for the site to call. Replace or delete this sample.
-    public class CrumpledUmbracoHostedMcpExternalLoginComposer : IComposer
-    {
-        public void Compose(IUmbracoBuilder builder)
-        {
-            // builder.Services.AddScoped<IMyService, MyService>();
-        }
-    }
+    public void Compose(IUmbracoBuilder builder) => builder.AddCrumpledUmbracoHostedMcpExternalLogin();
 }

@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
   <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- No Client: serve wwwroot/umbraco-package.json from App_Plugins so Umbraco discovers the package -->
@@ -21,11 +22,13 @@
     <PackageId>Crumpled.UmbracoHostedMcp.ExternalLogin</PackageId>
     <Product>Crumpled.UmbracoHostedMcp.ExternalLogin</Product>
     <Title>Crumpled UmbracoHostedMcp ExternalLogin</Title>
-    <Description>TODO: describe what Crumpled.UmbracoHostedMcp.ExternalLogin does.</Description>
-    <PackageTags>umbraco plugin package umbraco-marketplace</PackageTags>
+    <Description>Lets people choose their backoffice sign-in provider (Umbraco ID, Entra, Okta and so on) when they connect a hosted Umbraco MCP server, instead of being sent straight to one or to the standalone login page.</Description>
+    <PackageTags>umbraco plugin package umbraco-marketplace mcp sign-in external-login oauth</PackageTags>
     <RootNamespace>Crumpled.UmbracoHostedMcp.ExternalLogin</RootNamespace>
     <Authors>Crumpled Dog</Authors>
-    <PackageProjectUrl>https://github.com/CrumpledDog/Crumpled.UmbracoHostedMcp.ExternalLogin</PackageProjectUrl>
+    <PackageProjectUrl>https://www.crumpled-dog.com/products/crumpled-hosted-mcp-external-login/</PackageProjectUrl>
+    <!-- Relative links in the README resolve against the repository, not the product page. -->
+    <RepositoryBlobUrl>https://github.com/CrumpledDog/Crumpled.UmbracoHostedMcp.ExternalLogin/blob/HEAD</RepositoryBlobUrl>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
@@ -36,7 +39,8 @@
 
   <!-- Central package management - no versions -->
   <ItemGroup>
-    <PackageReference Include="Umbraco.Cms.Web.Common" />
+    <PackageReference Include="Umbraco.Cms.Api.Management" />
+    <PackageReference Include="Umbraco.Mcp.HostedAuth" />
     <PackageReference Include="Microsoft.SourceLink.GitHub" PrivateAssets="All" />
   </ItemGroup>
 
@@ -63,10 +67,6 @@
     <Folder Include="wwwroot\" />
   </ItemGroup>
 
-  <PropertyGroup>
-    <!-- Private packages never go to the Umbraco Marketplace, so packing must not write umbraco-marketplace-readme.md. -->
-    <DisableMarketplaceReadme>true</DisableMarketplaceReadme>
-  </PropertyGroup>
 
   <Import Project="NuGetReadme.targets" />
 
