@@ -133,6 +133,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: setup
     timeout-minutes: 10
+    outputs:
+      marketplace_readme_changed: ${{ steps.marketplace-readme.outputs.changed }}
     permissions:
       contents: read
     steps:
@@ -266,12 +268,17 @@ jobs:
     # Packing regenerates umbraco-marketplace-readme.md from README.md. The Umbraco Marketplace reads that file from
     # the repository, so a stale committed copy would publish an out-of-date listing. This job stays read-only (it
     # runs the project's build and tests), so a stale file only raises a warning here and is handed to the
-    # commit-marketplace-readme job below, which commits it on push builds.
+    # commit-marketplace-readme job below, which commits it on push builds. The comparison is of the generated file with
+    # the committed one, not of which source files changed, because the file also depends on the project's URL metadata.
     - name: Check the Marketplace readme
+      id: marketplace-readme
       run: |
         if [ -n "$(git status --porcelain -- umbraco-marketplace-readme.md)" ]; then
+          echo "changed=true" >> "$GITHUB_OUTPUT"
           echo "::warning::umbraco-marketplace-readme.md is out of date. Run 'dotnet pack' locally and commit the regenerated file."
           git diff -- umbraco-marketplace-readme.md
+        else
+          echo "changed=false" >> "$GITHUB_OUTPUT"
         fi
 
     # Always uploaded (stale or not) so the commit-marketplace-readme job can download it unconditionally and a
@@ -438,7 +445,7 @@ jobs:
     name: Commit the regenerated Marketplace readme
     runs-on: ubuntu-latest
     needs: build
-    if: ${{ github.event_name == 'push' }}
+    if: ${{ github.event_name == 'push' && needs.build.outputs.marketplace_readme_changed == 'true' }}
     timeout-minutes: 5
     permissions:
       contents: write
