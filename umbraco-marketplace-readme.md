@@ -1,6 +1,6 @@
 # Crumpled.UmbracoHostedMcp.ExternalLogin
 
-![](https://raw.githubusercontent.com/CrumpledDog/Crumpled.UmbracoHostedMcp.ExternalLogin/develop/v1/icons/icon.png)
+![Crumpled.UmbracoHostedMcp.ExternalLogin icon](https://raw.githubusercontent.com/CrumpledDog/Crumpled.UmbracoHostedMcp.ExternalLogin/develop/v1/icons/icon-readme.png)
 
 [![Build](https://github.com/CrumpledDog/Crumpled.UmbracoHostedMcp.ExternalLogin/actions/workflows/ci.yml/badge.svg?branch=develop/v1)](https://github.com/CrumpledDog/Crumpled.UmbracoHostedMcp.ExternalLogin/actions/workflows/ci.yml) [![NuGet](https://img.shields.io/nuget/vpre/Crumpled.UmbracoHostedMcp.ExternalLogin.svg)](https://www.nuget.org/packages/Crumpled.UmbracoHostedMcp.ExternalLogin) [![Downloads](https://img.shields.io/nuget/dt/Crumpled.UmbracoHostedMcp.ExternalLogin.svg)](https://www.nuget.org/packages/Crumpled.UmbracoHostedMcp.ExternalLogin)
 
