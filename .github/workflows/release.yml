@@ -9,8 +9,7 @@ env:
   DEMO_SITE_URL: "https://localhost:44312"
   PATH_TO_TESTSITE: "src/Crumpled.UmbracoHostedMcp.ExternalLogin.DemoSite"
   PATH_TO_CLIENT: "src/Crumpled.UmbracoHostedMcp.ExternalLogin/Client"
-  # Both SDKs so these shared workflows work on the Umbraco 17 (net10.0) and Umbraco 19 (net11.0) lines;
-  # global.json (merge=ours) decides which one actually builds.
+  # Both SDKs: the package multi-targets net10.0 (Umbraco 17 and 18) and net11.0 (Umbraco 19).
   DOTNET_VERSION: |
     10.0.x
     11.0.x

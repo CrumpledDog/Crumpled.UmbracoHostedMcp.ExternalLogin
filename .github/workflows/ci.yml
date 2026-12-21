@@ -9,8 +9,7 @@ env:
   DEMO_SITE_URL: "https://localhost:44312"
   PATH_TO_TESTSITE: "src/Crumpled.UmbracoHostedMcp.ExternalLogin.DemoSite"
   PATH_TO_CLIENT: "src/Crumpled.UmbracoHostedMcp.ExternalLogin/Client"
-  # Both SDKs so these shared workflows work on the Umbraco 17 (net10.0) and Umbraco 19 (net11.0) lines;
-  # global.json (merge=ours) decides which one actually builds.
+  # Both SDKs: the package multi-targets net10.0 (Umbraco 17 and 18) and net11.0 (Umbraco 19).
   DOTNET_VERSION: |
     10.0.x
     11.0.x
@@ -24,11 +23,6 @@ on:
       - "beta/v1"
       - "feature/v1/**"
       - "hotfix/v1/**"
-      - "develop/v2"
-      - "release/v2"
-      - "beta/v2"
-      - "feature/v2/**"
-      - "hotfix/v2/**"
   pull_request:
     branches:
       - develop/v1
@@ -36,11 +30,6 @@ on:
       - beta/v1
       - feature/v1/**
       - hotfix/v1/**
-      - develop/v2
-      - release/v2
-      - beta/v2
-      - feature/v2/**
-      - hotfix/v2/**
   workflow_dispatch:
     inputs:
       force_codegen:
@@ -195,6 +184,10 @@ jobs:
 
     - name: Run Unit Tests
       run: dotnet test tests/Crumpled.UmbracoHostedMcp.ExternalLogin.Tests/Crumpled.UmbracoHostedMcp.ExternalLogin.Tests.csproj --configuration Release --logger "GitHubActions;summary.includePassedTests=true;summary.includeSkippedTests=true"
+
+    # The net10.0 build also serves Umbraco 18, which the default run above does not cover.
+    - name: Run Unit Tests (Umbraco 18)
+      run: dotnet test tests/Crumpled.UmbracoHostedMcp.ExternalLogin.Tests/Crumpled.UmbracoHostedMcp.ExternalLogin.Tests.csproj --framework net10.0 -p:UmbracoMajor=18 --configuration Release --logger "GitHubActions;summary.includePassedTests=true;summary.includeSkippedTests=true"
 
     - name: Cache NuGet
       uses: actions/cache@v6
