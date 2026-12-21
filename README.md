@@ -73,7 +73,7 @@ In Cloud mode `Umbraco.Mcp.HostedAuth` registers its clients itself and ignores 
 
 ### Front-end lockdown
 
-If the site restricts front-end access (for example with the Crumpled Hosting Kit's front-end lockdown), every provider's callback must be let through, or the sign-in is blocked after the provider signs the user in. External login callbacks use paths such as `/umbraco-signin-oidc` (Umbraco ID) and `/umbraco-signin-oidc-<provider>`. A lockdown exclusion that matches whole path segments does not cover the `-<provider>` suffix, so list each path, or use a prefix match if the lockdown supports one.
+If the site restricts front-end access (for example with a lockdown middleware or a maintenance page), every provider's callback must be let through, or the sign-in is blocked after the provider signs the user in. External login callbacks use paths such as `/umbraco-signin-oidc` (Umbraco ID) and `/umbraco-signin-oidc-<provider>`. A lockdown exclusion that matches whole path segments does not cover the `-<provider>` suffix, so list each path, or use a prefix match such as `/umbraco-signin*` if your lockdown supports one.
 
 ## Sites behind Cloudflare
 
