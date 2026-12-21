@@ -19,6 +19,11 @@ env:
 on:
   workflow_dispatch:
     inputs:
+      publish_to_nuget:
+        description: 'Publish to nuget.org'
+        required: false
+        type: boolean
+        default: false
       create_github_release:
         description: 'Create GitHub Release'
         required: false
@@ -352,7 +357,10 @@ jobs:
                          # every unlisted scope to none, and an omitted contents scope only goes
                          # unnoticed on a public repo (checkout still works anonymously there); on
                          # a private package repo it fails checkout with "Repository not found"
+      id-token: write    # Required for NuGet trusted publishing (OIDC)
       packages: write    # Required for pushing to GitHub Packages
+    env:
+      MYGET_API_KEY: ${{ secrets.MYGET_API_KEY }}
     steps:
     - uses: actions/checkout@v5
       with:
@@ -434,7 +442,23 @@ jobs:
       if: ${{ needs.setup.outputs.new_release_published == 'true' }}
       run: dotnet nuget push "nuget-packages/Crumpled.UmbracoHostedMcp.ExternalLogin*.nupkg" --api-key ${{ secrets.GITHUB_TOKEN }} --source "github" --skip-duplicate
 
+    - name: Push MyGet Packages
+      if: needs.setup.outputs.new_release_published == 'true' && env.MYGET_API_KEY != ''
+      run: |
+        dotnet nuget push "nuget-packages/Crumpled.UmbracoHostedMcp.ExternalLogin*.nupkg" --api-key ${{ env.MYGET_API_KEY }} --source https://www.myget.org/F/umbraco-packages/api/v2/package --skip-duplicate
+        dotnet nuget push "nuget-packages/Crumpled.UmbracoHostedMcp.ExternalLogin*.snupkg" --api-key ${{ env.MYGET_API_KEY }} --source https://www.myget.org/F/umbraco-packages/symbols/api/v2/package --skip-duplicate
 
+    - name: NuGet Trusted Publishing Login
+      if: ${{ needs.setup.outputs.new_release_published == 'true' && github.event.inputs.publish_to_nuget == 'true' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/beta/')) && (!contains(needs.setup.outputs.semver, '-') || contains(needs.setup.outputs.semver, '-beta.')) }}
+      uses: NuGet/login@v1
+      id: nuget-login
+      with:
+        user: ${{ vars.NUGET_TRUSTED_PUBLISHING_USER }}
+
+    - name: Push to Nuget.org
+      if: ${{ needs.setup.outputs.new_release_published == 'true' && github.event.inputs.publish_to_nuget == 'true' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/beta/')) && (!contains(needs.setup.outputs.semver, '-') || contains(needs.setup.outputs.semver, '-beta.')) }}
+      run: |
+        dotnet nuget push "nuget-packages/Crumpled.UmbracoHostedMcp.ExternalLogin*.nupkg" --api-key ${{ steps.nuget-login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
 
     - name: Write Summary
       if: ${{ needs.setup.outputs.new_release_published == 'true' }}
@@ -520,10 +544,28 @@ jobs:
         dotnet add package Crumpled.UmbracoHostedMcp.ExternalLogin --version ${{ needs.setup.outputs.semver }} --source https://nuget.pkg.github.com/CrumpledDog/index.json
         ```
         EOF
+        elif [[ "${{ github.event.inputs.publish_to_nuget }}" == "true" && ("${{ needs.setup.outputs.semver }}" != *"-"* || "${{ needs.setup.outputs.semver }}" == *"-beta."*) ]]; then
+          cat << 'EOF' > release_body.md
+        ## Installation
+
+        ```bash
+        dotnet add package Crumpled.UmbracoHostedMcp.ExternalLogin --version ${{ needs.setup.outputs.semver }}
+        ```
+        EOF
         else
           echo "## Installation" > release_body.md
           echo "" >> release_body.md
 
+          if [[ -n "${{ secrets.MYGET_API_KEY }}" ]]; then
+            cat << 'EOF' >> release_body.md
+        ### From MyGet (pre-release)
+
+        ```bash
+        dotnet add package Crumpled.UmbracoHostedMcp.ExternalLogin --version ${{ needs.setup.outputs.semver }} --source https://www.myget.org/F/umbraco-packages/api/v3/index.json
+        ```
+
+        EOF
+          fi
 
           cat << 'EOF' >> release_body.md
         ### From GitHub Packages (pre-release)
@@ -566,6 +608,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      security-events: write
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -575,5 +618,15 @@ jobs:
         with:
           scan-type: 'fs'
           scan-ref: '.'
-          format: 'table'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
           severity: 'CRITICAL,HIGH'
+
+      # SARIF upload to GitHub code scanning is free on public repos only (private repos need
+      # GitHub Advanced Security), so private packages just get the findings in this job's log.
+      - name: Upload Trivy results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        continue-on-error: true # the scan itself still ran above
+        with:
+          sarif_file: 'trivy-results.sarif'

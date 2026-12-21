@@ -1,6 +1,8 @@
 # Crumpled.UmbracoHostedMcp.ExternalLogin
 
-<img src="icons/icon.png" width="120" height="120" alt="Crumpled.UmbracoHostedMcp.ExternalLogin">
+<img src="https://raw.githubusercontent.com/CrumpledDog/Crumpled.UmbracoHostedMcp.ExternalLogin/develop/v1/icons/icon.png" width="120" height="120" alt="">
+
+[![Build](https://github.com/CrumpledDog/Crumpled.UmbracoHostedMcp.ExternalLogin/actions/workflows/ci.yml/badge.svg?branch=develop/v1)](https://github.com/CrumpledDog/Crumpled.UmbracoHostedMcp.ExternalLogin/actions/workflows/ci.yml) [![NuGet](https://img.shields.io/nuget/vpre/Crumpled.UmbracoHostedMcp.ExternalLogin.svg)](https://www.nuget.org/packages/Crumpled.UmbracoHostedMcp.ExternalLogin) [![Downloads](https://img.shields.io/nuget/dt/Crumpled.UmbracoHostedMcp.ExternalLogin.svg)](https://www.nuget.org/packages/Crumpled.UmbracoHostedMcp.ExternalLogin)
 
 Umbraco's hosted MCP servers sign people in through the backoffice. On Umbraco Cloud every sign-in is sent straight to Umbraco ID, and elsewhere it lands on the standalone login page, which only shows the local username and password form. This package sends the sign-in to a backoffice external login provider instead: straight there when only one is registered, or to a simple "Sign in" page listing the registered ones (Umbraco ID, Entra, Okta and so on) when there are several.
 
