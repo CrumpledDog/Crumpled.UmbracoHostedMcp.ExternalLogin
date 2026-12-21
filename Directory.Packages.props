@@ -4,24 +4,52 @@
   </PropertyGroup>
 
   <!--
-    These files are intended to always diverge between the develop/v1 (Umbraco 17) and develop/v2
-    (Umbraco 19) branch lines once v2 exists - see /.gitattributes and CONTRIBUTING.md.
+    One codebase serves Umbraco 17, 18 and 19. NuGet picks one build per target framework: the net10.0 build
+    serves Umbraco 17 and 18, the net11.0 build serves Umbraco 19. Each build compiles against the lowest
+    Umbraco version it supports, and its dependency range stops at the next framework's major so a net10.0
+    site cannot resolve Umbraco 19.
 
-    The Umbraco.Cms.* pins below are bounded ranges, not bare versions - a bare version (e.g. "17.7.0")
-    is a floating NuGet *minimum*, not an exact pin, so it can still resolve upward into the next major
-    if anything in the dependency graph ends up requiring a higher version. This template only ever
-    scaffolds the develop/v1 (Umbraco 17) starting point (see template.json), so capping below 18.0.0
-    is always correct here - bump the upper bound too if this template line is ever retargeted.
+    UmbracoMajor picks the version set. It defaults from the target framework (net10.0 = 17, net11.0 = 19).
+    To build or test the net10.0 build against Umbraco 18, pass -p:UmbracoMajor=18.
   -->
+  <PropertyGroup>
+    <UmbracoMajor Condition="'$(UmbracoMajor)' == '' And '$(TargetFramework)' == 'net10.0'">17</UmbracoMajor>
+    <UmbracoMajor Condition="'$(UmbracoMajor)' == '' And '$(TargetFramework)' == 'net11.0'">19</UmbracoMajor>
+    <!-- A single-framework project (the demo site) does not have TargetFramework yet when this file is read. -->
+    <UmbracoMajor Condition="'$(UmbracoMajor)' == ''">17</UmbracoMajor>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(UmbracoMajor)' == '17'">
+    <PackageVersion Include="Umbraco.Cms" Version="[17.9.0,19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Api.Common" Version="[17.9.0,19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Api.Management" Version="[17.9.0,19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="[17.9.0,19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="[17.9.0,19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Web.Website" Version="[17.9.0,19.0.0)" />
+    <PackageVersion Include="Umbraco.Mcp.HostedAuth" Version="[17.2.0,19.0.0)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UmbracoMajor)' == '18'">
+    <PackageVersion Include="Umbraco.Cms" Version="[18.4.0,19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Api.Common" Version="[18.4.0,19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Api.Management" Version="[18.4.0,19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="[18.4.0,19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="[18.4.0,19.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Web.Website" Version="[18.4.0,19.0.0)" />
+    <PackageVersion Include="Umbraco.Mcp.HostedAuth" Version="[18.2.0,19.0.0)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UmbracoMajor)' == '19'">
+    <PackageVersion Include="Umbraco.Cms" Version="[19.0.0,20.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Api.Common" Version="[19.0.0,20.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Api.Management" Version="[19.0.0,20.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="[19.0.0,20.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="[19.0.0,20.0.0)" />
+    <PackageVersion Include="Umbraco.Cms.Web.Website" Version="[19.0.0,20.0.0)" />
+    <PackageVersion Include="Umbraco.Mcp.HostedAuth" Version="[19.0.0,20.0.0)" />
+  </ItemGroup>
+
   <ItemGroup>
-    <PackageVersion Include="Umbraco.Cms" Version="[17.9.0,18.0.0)" />
-    <PackageVersion Include="Umbraco.Cms.Api.Common" Version="[17.9.0,18.0.0)" />
-    <PackageVersion Include="Umbraco.Cms.Api.Management" Version="[17.9.0,18.0.0)" />
-    <PackageVersion Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="[17.9.0,18.0.0)" />
-    <PackageVersion Include="Umbraco.Cms.Web.Common" Version="[17.9.0,18.0.0)" />
-    <PackageVersion Include="Umbraco.Cms.Web.Website" Version="[17.9.0,18.0.0)" />
-    <PackageVersion Include="Umbraco.Mcp.HostedAuth" Version="[17.2.0,18.0.0)" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.11" />
     <PackageVersion Include="Microsoft.ICU.ICU4C.Runtime" Version="72.1.0.3" />
   </ItemGroup>
 

@@ -30,18 +30,6 @@
 *.yml text eol=lf
 *.yaml text eol=lf
 
-# These files are intended to always differ between the develop/v1 (Umbraco 17) and
-# develop/v2 (Umbraco 19) branch pairs once v2 exists - never merge their content,
-# always keep the local branch's version. Requires `git config merge.ours.driver true`
-# once per clone/worktree (see CONTRIBUTING.md).
-/Directory.Packages.props merge=ours
-/Directory.Build.props merge=ours
-/global.json merge=ours
-/openapi-route.txt merge=ours
-/.releaserc merge=ours
-/src/Crumpled.UmbracoHostedMcp.ExternalLogin/Client/package.json merge=ours
-/src/Crumpled.UmbracoHostedMcp.ExternalLogin/Client/package-lock.json merge=ours
-
 # Denote all files that are truly binary and should not be modified.
 *.png binary
 *.jpg binary

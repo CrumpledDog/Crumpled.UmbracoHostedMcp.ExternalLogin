@@ -127,7 +127,7 @@ Do not make the landing-page match depend on the `Accept` header. A match on `te
 
 ## Limitations
 
-- Umbraco 17 only (`1.x`). There is no Umbraco 19 line yet.
+- Supports Umbraco 17, 18 and 19 (`1.x`). Older Umbraco versions are not supported.
 - It chooses a provider; it does not create or configure providers. They must already be registered as backoffice external logins.
 - It does not change the normal backoffice login, which still shows every provider.
 - Sign-out from a hosted MCP client can fail on some Umbraco 17 versions because Umbraco rejects the client's post-logout redirect. Signing out of the backoffice first avoids it.
@@ -136,9 +136,9 @@ Do not make the landing-page match depend on the `Accept` header. A match on `te
 
 Each Umbraco major has its own package version line, so pick the one that matches your site:
 
-| Package version | Umbraco CMS | Branch |
-|---|---|---|
-| `1.x` | 17 | `release/v1` |
+| Package version | Umbraco CMS | .NET | Branch |
+|---|---|---|---|
+| `1.x` | 17, 18 and 19 | `net10.0` for 17 and 18, `net11.0` for 19 | `release/v1` |
 
 ```bash
 dotnet add package Crumpled.UmbracoHostedMcp.ExternalLogin --version "1.*"
