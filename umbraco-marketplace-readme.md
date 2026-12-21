@@ -73,10 +73,6 @@ Every backoffice login provider Umbraco has registered gets one button, whatever
 
 In Cloud mode `Umbraco.Mcp.HostedAuth` registers its clients itself and ignores `HostedMcp:Clients`. This package asks the hosted MCP package which clients it has resolved for the site, including any client ids overridden in its `HostedMcp:Products` settings, so those are covered without listing them here. It also adds `identity_provider=Umbraco.UmbracoId` to every MCP sign-in. This package's composer runs after the hosted auth composer so its redirect runs first and that one is never reached. The providers set up in the Cloud portal are registered by `Umbraco.Cloud.Cms` as backoffice external logins, so they all appear in the chooser.
 
-### Front-end lockdown
-
-If the site restricts front-end access (for example with a lockdown middleware or a maintenance page), every provider's callback must be let through, or the sign-in is blocked after the provider signs the user in. External login callbacks use paths such as `/umbraco-signin-oidc` (Umbraco ID) and `/umbraco-signin-oidc-<provider>`. A lockdown exclusion that matches whole path segments does not cover the `-<provider>` suffix, so list each path, or use a prefix match such as `/umbraco-signin*` if your lockdown supports one.
-
 ## Sites behind Cloudflare
 
 This applies when you host the hosted MCP Workers yourself, or when the backoffice sits behind your own Cloudflare account. On Umbraco Cloud the Workers belong to Umbraco, so you only need it if your own Cloudflare account fronts the site.
